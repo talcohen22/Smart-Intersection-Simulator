@@ -6,6 +6,7 @@ import { generateArrivals } from './random';
 import { PRESETS } from './scenarios';
 import { AXES, DIRS, axisOf, other } from './types';
 import type { Controller, Scenario } from './types';
+import { emergencyStatus } from './status';
 import { validateField } from './validation';
 
 const heavy: Scenario = {
@@ -86,6 +87,24 @@ describe('traffic', () => {
     };
     expect(pressAt(15).walkLeft).toBeGreaterThan(0);
     expect(pressAt(16).waitingSince).not.toBeNull();
+  });
+
+  it('does not carry ambulance progress over to a later green', () => {
+    let s = createState();
+    for (let i = 0; i < 29; i++) s = step(s, [], fixedController);
+    s = step(s, [{ t: 29, kind: 'emergency', dir: 'N' }], fixedController); // 1 s of green left
+    while (!(s.signal.stage === 'green' && s.signal.axis === 'NS' && s.signal.elapsed === 1)) {
+      s = step(s, [], fixedController);
+    }
+    expect(s.emergencies).toHaveLength(1);
+    expect(step(s, [], fixedController).emergencies).toHaveLength(0);
+  });
+
+  it('says why an ambulance is still waiting', () => {
+    const s = step(createState(), [{ t: 0, kind: 'emergency', dir: 'E' }], smartController);
+    expect(emergencyStatus(s, smartController)).toBe('Ambulance from East: finishing the 10 s minimum green');
+    expect(emergencyStatus(s, fixedController)).toContain('no priority');
+    expect(emergencyStatus(createState(), smartController)).toBeNull();
   });
 
   it('gives identical traffic for the same seed', () => {

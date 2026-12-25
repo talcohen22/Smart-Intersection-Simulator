@@ -16,5 +16,19 @@ export const theme = createTheme({
   },
   components: {
     MuiPaper: { defaultProps: { variant: 'outlined' } },
+    // A clear ring for keyboard users on every clickable control.
+    MuiButtonBase: {
+      styleOverrides: { root: { '&.Mui-focusVisible': { outline: '3px solid #e08a00', outlineOffset: 2 } } },
+    },
+    MuiSlider: {
+      styleOverrides: { thumb: { '&.Mui-focusVisible': { outline: '3px solid #e08a00', outlineOffset: 2 } } },
+    },
+    // Finger-sized targets on phones.
+    MuiButton: { styleOverrides: { root: { '@media (max-width: 599.95px)': { minHeight: 44 } } } },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: { '&:hover': { backgroundColor: '#e3edf4' }, '@media (max-width: 599.95px)': { minWidth: 48, minHeight: 44 } },
+      },
+    },
   },
 });

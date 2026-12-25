@@ -1,7 +1,7 @@
 # Smart Intersection Simulator: Plan
 
 **Goal:** officials watch both signals handle the same traffic and see which reduces load, and by how much.
-**Stack:** React, TypeScript, Vite, MUI (custom theme), SVG drawing, Vitest. No backend, login or saved history.
+**Stack:** React, TypeScript, Vite, MUI (custom theme), SVG drawing, Vitest. No backend or login. Saved results (added later): each verdict shown is kept in `localStorage`, newest first, up to 20.
 
 ## 1. Data model
 ```ts

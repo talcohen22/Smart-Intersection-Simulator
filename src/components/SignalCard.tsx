@@ -1,7 +1,8 @@
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
 import { count, seconds } from '../format';
 import { getStats } from '../sim/engine';
-import type { SimState } from '../sim/types';
+import { emergencyStatus } from '../sim/status';
+import type { Controller, SimState } from '../sim/types';
 import { Intersection } from './Intersection';
 
 const PAIR = { NS: 'North–South', EW: 'East–West' };
@@ -13,9 +14,10 @@ function status(s: SimState) {
   return { label: 'All red', color: 'error' as const };
 }
 
-export function SignalCard({ title, note, state, speed, playing }: {
-  title: string; note: string; state: SimState; speed: number; playing: boolean;
+export function SignalCard({ title, note, controller, state, speed, playing }: {
+  title: string; note: string; controller: Controller; state: SimState; speed: number; playing: boolean;
 }) {
+  const ambulance = emergencyStatus(state, controller);
   const stats = getStats(state);
   const chip = status(state);
   const tiles = [
@@ -29,7 +31,13 @@ export function SignalCard({ title, note, state, speed, playing }: {
         <Typography variant="h6" component="h2">{title}</Typography>
         <Chip size="small" color={chip.color} label={chip.label} />
       </Stack>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, minHeight: { lg: 40 } }}>{note}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, minHeight: { md: 60, xl: 40 } }}>{note}</Typography>
+      {/* Height is reserved so the picture does not jump when a message appears. */}
+      <Box role="status" sx={{ minHeight: 44, mb: 1 }}>
+        {ambulance && (
+          <Typography variant="body2" sx={{ fontWeight: 700, color: 'error.main' }}>🚑 {ambulance}</Typography>
+        )}
+      </Box>
       <Box sx={{ maxWidth: 440, mx: 'auto' }}>
         <Intersection state={state} label={title} speed={speed} playing={playing} />
       </Box>

@@ -10,7 +10,7 @@ export function PlaybackControls({ time, playing, finished, speed, onToggle, onS
 }) {
   return (
     <Paper sx={{ p: 1.5 }}>
-      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 1.5, alignItems: 'center' }}>
         <Button variant="contained" onClick={onToggle} disabled={finished} sx={{ minWidth: 90 }}>
           {playing && !finished ? 'Pause' : 'Play'}
         </Button>
@@ -20,15 +20,17 @@ export function PlaybackControls({ time, playing, finished, speed, onToggle, onS
           {[1, 5, 20].map((v) => <ToggleButton key={v} value={v}>{v}×</ToggleButton>)}
         </ToggleButtonGroup>
         <Typography sx={{ fontWeight: 600 }}>Time {clock(time)}</Typography>
-        <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }}
+          sx={{ gap: { xs: 0.5, sm: 1 }, alignItems: { xs: 'stretch', sm: 'center' }, width: { xs: '100%', sm: 'auto' } }}>
           <Typography variant="body2">Send ambulance from</Typography>
-          <ButtonGroup size="small" color="error" disabled={finished}>
+          <ButtonGroup size="small" sx={{ '& > *': { flex: { xs: 1, sm: 'initial' } } }} color="error" disabled={finished}>
             {DIRS.map((d) => <Button key={d} onClick={() => onAmbulance(d)}>{d}</Button>)}
           </ButtonGroup>
         </Stack>
-        <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }}
+          sx={{ gap: { xs: 0.5, sm: 1 }, alignItems: { xs: 'stretch', sm: 'center' }, width: { xs: '100%', sm: 'auto' } }}>
           <Typography variant="body2">Pedestrian crossing</Typography>
-          <ButtonGroup size="small" color="secondary" disabled={finished}>
+          <ButtonGroup size="small" sx={{ '& > *': { flex: { xs: 1, sm: 'initial' } } }} color="secondary" disabled={finished}>
             <Button onClick={() => onPedestrian('NS')}>N–S road</Button>
             <Button onClick={() => onPedestrian('EW')}>E–W road</Button>
           </ButtonGroup>

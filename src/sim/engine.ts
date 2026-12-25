@@ -130,6 +130,10 @@ export function step(prev: SimState, arrivals: Arrival[], c: Controller): SimSta
   for (const road of AXES) if (s.peds[road].walkLeft > 0) s.peds[road].walkLeft -= 1;
 
   // Departures
+  // An ambulance needs its full time within one green.
+  for (const e of s.emergencies) {
+    if (sig.stage !== 'green' || sig.axis !== axisOf(e.dir)) e.served = 0;
+  }
   if (sig.stage === 'green') {
     for (const d of DIRS) {
       if (axisOf(d) !== sig.axis) continue;

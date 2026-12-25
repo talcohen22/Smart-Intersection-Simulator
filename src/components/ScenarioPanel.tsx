@@ -33,7 +33,13 @@ export function ScenarioPanel({ scenario, onApply }: { scenario: Scenario; onApp
       <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>Traffic conditions</Typography>
       <TextField select fullWidth size="small" label="Scenario" value={scenario.name}
         onChange={(e) => choose(e.target.value)}>
-        {PRESETS.map((p) => <MenuItem key={p.name} value={p.name}>{p.name}</MenuItem>)}
+        {PRESETS.map((p) => (
+          // Picking the current scenario again fires no change event, so undo edits here.
+          <MenuItem key={p.name} value={p.name}
+            onClick={() => p.name === scenario.name && setDraft(toDraft(scenario))}>
+            {p.name}
+          </MenuItem>
+        ))}
         {scenario.name === CUSTOM && <MenuItem value={CUSTOM}>{CUSTOM}</MenuItem>}
       </TextField>
       <Box sx={{ display: 'grid', gap: 1.5, mt: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: '1fr' } }}>
