@@ -1,7 +1,9 @@
 import { Alert, Box, LinearProgress, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { count, seconds } from '../format';
 import type { Benchmark } from '../sim/benchmark';
+import { MAX_CRITICAL_FLOW, overload } from '../sim/capacity';
 import { SAME_WITHIN_PERCENT } from '../sim/history';
+import { displayName } from '../sim/scenarios';
 import { DIRS } from '../sim/types';
 import type { Scenario, Stats } from '../sim/types';
 
@@ -29,10 +31,23 @@ function compare(fixed: number | null, smart: number | null, format: (v: number 
 
 const signed = (v: number) => `${Math.abs(Math.round(v))}% ${v >= 0 ? 'less' : 'more'}`;
 
-export function Verdict({ result, scenario }: { result: Benchmark; scenario: Scenario }) {
+interface Props {
+  result: Benchmark;
+  scenario: Scenario;
+}
+
+const hasCars = ({ result, scenario }: Props) => DIRS.some((d) => scenario.rates[d] > 0) && result.reduction !== null;
+
+const isEmpty = (p: Props) =>
+  !hasCars(p) && p.result.fixed.pedAvgWait === null && p.result.fixed.emergencyAvgDelay === null;
+
+const NAME = { N: 'North', S: 'South', E: 'East', W: 'West' };
+
+/** The answer in one glance: shown first on the page. */
+export function VerdictSummary(props: Props) {
+  const { result, scenario } = props;
   const { fixed, smart, reduction } = result;
-  const hasCars = DIRS.some((d) => scenario.rates[d] > 0) && reduction !== null;
-  if (!hasCars && fixed.pedAvgWait === null && fixed.emergencyAvgDelay === null) {
+  if (isEmpty(props)) {
     return (
       <Paper sx={{ p: 3 }}>
         <Typography variant="h6" component="h2">Nothing to compare yet</Typography>
@@ -42,37 +57,60 @@ export function Verdict({ result, scenario }: { result: Benchmark; scenario: Sce
       </Paper>
     );
   }
-  const same = hasCars && Math.abs(reduction.average) < SAME_WITHIN_PERCENT;
+  const average = hasCars(props) ? reduction!.average : null;
+  const same = average !== null && Math.abs(average) < SAME_WITHIN_PERCENT;
   const longest = Math.max(fixed.avgWait ?? 0, smart.avgWait ?? 0) || 1;
+  const tooMuch = overload(scenario);
   return (
     <Paper sx={{ p: { xs: 2, md: 3 } }}>
-      <Typography variant="overline" color="text.secondary">Verdict for {scenario.name}</Typography>
-      {hasCars ? (
-        <>
-        <Typography variant="h4" component="h2" color={same ? 'text.primary' : reduction.average > 0 ? 'success.main' : 'error.main'}>
-          {same ? 'Both signals perform about the same' : `Cars wait ${signed(reduction.average)} with the smart signal`}
+      <Typography variant="overline" color="text.secondary">Verdict for {displayName(scenario)}</Typography>
+      {average === null ? (
+        <Typography variant="h5" component="h2">
+          No cars in these conditions: compare pedestrians and emergency vehicles under the Detailed results tab.
         </Typography>
-        <Typography sx={{ mt: 1 }}>
-          Based on {result.runs} separate hours of traffic. Both signals got exactly the same cars, pedestrians and
-          emergency vehicles. The smart signal had the shorter wait in {result.smartWins} of {result.runs} hours
-          (from {signed(reduction.worst)} to {signed(reduction.best)}).
-        </Typography>
-        <Box sx={{ my: 2 }}>
-          {([['Fixed-time', fixed.avgWait, 'secondary'], ['Smart', smart.avgWait, 'primary']] as const).map(([name, wait, color]) => (
-            <Box key={name} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr 60px', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Typography variant="body2">{name}</Typography>
-              <LinearProgress variant="determinate" color={color} value={((wait ?? 0) / longest) * 100}
-                aria-label={`${name} average wait`} sx={{ height: 14, borderRadius: 1 }} />
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>{seconds(wait)}</Typography>
-            </Box>
-          ))}
-        </Box>
-        </>
       ) : (
-        <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
-          No cars in these conditions: compare pedestrians and emergency vehicles below.
-        </Typography>
+        <>
+          <Typography variant="h4" component="h2" sx={{ fontSize: { xs: '1.6rem', sm: '2.125rem' } }}
+            color={same ? 'text.primary' : average > 0 ? 'success.main' : 'error.main'}>
+            {same ? 'Both signals perform about the same' : `Cars wait ${signed(average)} with the smart signal`}
+          </Typography>
+          <Typography sx={{ mt: 0.5 }}>
+            Average of {result.runs} simulated hours, with identical traffic for both signals. The smart signal had the
+            shorter wait in {result.smartWins} of {result.runs} (from {signed(reduction!.worst)} to {signed(reduction!.best)}).
+          </Typography>
+          <Box sx={{ mt: 2 }}>
+            {([['Fixed-time', fixed.avgWait, 'secondary'], ['Smart', smart.avgWait, 'primary']] as const).map(([name, wait, color]) => (
+              <Box key={name} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr 60px', alignItems: 'center', gap: 1, mt: 1 }}>
+                <Typography variant="body2">{name}</Typography>
+                <LinearProgress variant="determinate" color={color} value={((wait ?? 0) / longest) * 100}
+                  aria-label={`${name} average wait`} sx={{ height: 14, borderRadius: 1 }} />
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{seconds(wait)}</Typography>
+              </Box>
+            ))}
+          </Box>
+        </>
       )}
+      {tooMuch && (
+        <Alert severity="warning" sx={{ mt: 2 }}>
+          <strong>More traffic than any signal can pass.</strong> {NAME[tooMuch.lanes[0]]} and {NAME[tooMuch.lanes[1]]} together
+          bring {tooMuch.flow.toLocaleString('en-US')} cars an hour and cannot be green at the same time. The most a signal
+          can pass is about {(Math.round(MAX_CRITICAL_FLOW / 100) * 100).toLocaleString('en-US')}, so queues will keep growing with either one.
+        </Alert>
+      )}
+    </Paper>
+  );
+}
+
+export function VerdictDetails(props: Props) {
+  const { result, scenario } = props;
+  const { fixed, smart } = result;
+  if (isEmpty(props)) return null;
+  return (
+    <Paper sx={{ p: { xs: 2, md: 3 } }}>
+      <Typography variant="h6" component="h2">Detailed results</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Averages of {result.runs} simulated hours.
+      </Typography>
       <TableContainer>
         <Table size="small" sx={{ '& td, & th': { px: { xs: 0.75, sm: 2 } } }}>
           <TableHead>
@@ -84,7 +122,7 @@ export function Verdict({ result, scenario }: { result: Benchmark; scenario: Sce
             </TableRow>
           </TableHead>
           <TableBody>
-            {ROWS.filter((r) => hasCars || !CAR_KEYS.includes(r.key)).map(({ label, key, format }) => {
+            {ROWS.filter((r) => hasCars(props) || !CAR_KEYS.includes(r.key)).map(({ label, key, format }) => {
               const c = compare(fixed[key], smart[key], format);
               return (
                 <TableRow key={key}>
@@ -111,5 +149,15 @@ export function Verdict({ result, scenario }: { result: Benchmark; scenario: Sce
         current signals already give emergency priority, do not count the emergency rows as a gain.
       </Alert>
     </Paper>
+  );
+}
+
+/** Headline and table together, for reopening a saved result. */
+export function Verdict(props: Props) {
+  return (
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      <VerdictSummary {...props} />
+      <VerdictDetails {...props} />
+    </Box>
   );
 }

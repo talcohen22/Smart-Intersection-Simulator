@@ -7,7 +7,7 @@ Is it worth replacing a fixed-time traffic signal with a smart one? This app let
 - **Watch:** two copies of a four-way intersection run live, one per signal.
 - **Compare:** a plain-language verdict based on 20 simulated hours.
 - **Experiment:** pick a scenario or enter your own traffic, send ambulances, press pedestrian buttons.
-- **Look back:** results are saved in the browser, with an all-time summary.
+- **Look back:** results are saved in the browser.
 
 Average car wait in the built-in scenarios:
 

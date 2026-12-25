@@ -6,8 +6,8 @@ import { FIELDS, fromDraft, isValidDraft, limitOf, toDraft, validateField } from
 import type { Field } from '../sim/validation';
 
 const LABEL: Record<Field, string> = {
-  N: 'From North (cars/hour)', S: 'From South (cars/hour)', E: 'From East (cars/hour)', W: 'From West (cars/hour)',
-  pedsPerHour: 'Pedestrians per road, per hour', emergenciesPerHour: 'Emergency vehicles per hour',
+  N: 'From North', S: 'From South', E: 'From East', W: 'From West',
+  pedsPerHour: 'Pedestrians per road', emergenciesPerHour: 'Emergency vehicles',
 };
 const CUSTOM = 'Custom';
 
@@ -30,19 +30,23 @@ export function ScenarioPanel({ scenario, onApply }: { scenario: Scenario; onApp
         e.preventDefault();
         if (valid) onApply(fromDraft(draft, CUSTOM));
       }}>
-      <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>Traffic conditions</Typography>
-      <TextField select fullWidth size="small" label="Scenario" value={scenario.name}
-        onChange={(e) => choose(e.target.value)}>
-        {PRESETS.map((p) => (
-          // Picking the current scenario again fires no change event, so undo edits here.
-          <MenuItem key={p.name} value={p.name}
-            onClick={() => p.name === scenario.name && setDraft(toDraft(scenario))}>
-            {p.name}
-          </MenuItem>
-        ))}
-        {scenario.name === CUSTOM && <MenuItem value={CUSTOM}>{CUSTOM}</MenuItem>}
-      </TextField>
-      <Box sx={{ display: 'grid', gap: 1.5, mt: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: '1fr' } }}>
+      <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+        Traffic conditions <Typography component="span" variant="body2" color="text.secondary">(per hour)</Typography>
+      </Typography>
+      <Box sx={{ display: 'grid', gap: 1.5, alignItems: 'start',
+        gridTemplateColumns: { xs: '1fr 1fr', md: '1fr' } }}>
+        <TextField sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}
+          select fullWidth size="small" label="Scenario" value={scenario.name}
+          onChange={(e) => choose(e.target.value)}>
+          {PRESETS.map((p) => (
+            // Picking the current scenario again fires no change event, so undo edits here.
+            <MenuItem key={p.name} value={p.name}
+              onClick={() => p.name === scenario.name && setDraft(toDraft(scenario))}>
+              {p.name}
+            </MenuItem>
+          ))}
+          {scenario.name === CUSTOM && <MenuItem value={CUSTOM}>{CUSTOM}</MenuItem>}
+        </TextField>
         {FIELDS.map((f) => {
           const error = validateField(f, draft[f]);
           return (

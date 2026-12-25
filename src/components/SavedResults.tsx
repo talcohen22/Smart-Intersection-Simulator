@@ -6,6 +6,7 @@ import {
 import { seconds } from '../format';
 import { SAME_WITHIN_PERCENT, conditionsId } from '../sim/history';
 import type { SavedResult } from '../sim/history';
+import { displayName } from '../sim/scenarios';
 import type { Scenario } from '../sim/types';
 import { Verdict } from './Verdict';
 
@@ -79,12 +80,12 @@ export function SavedResults({ history, current, onUse, onRemove, onClear }: {
               <TableBody>
                 {history.map((e) => {
                   const { fixed, smart } = e.result;
-                  const label = `${e.scenario.name}, seen ${when(e.savedAt)}`;
+                  const label = `${displayName(e.scenario)}, seen ${when(e.savedAt)}`;
                   return (
                     <TableRow key={e.id} hover selected={e.id === currentId}>
                       <TableCell sx={{ minWidth: 190 }}>
                         <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                          {e.scenario.name}{e.id === currentId && ' (on screen now)'}
+                          {displayName(e.scenario)}{e.id === currentId && ' (on screen now)'}
                         </Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                           {conditions(e.scenario)}
